@@ -50376,11 +50376,209 @@ var esmBrowser = /*#__PURE__*/Object.freeze({
 
 var require$$3 = /*@__PURE__*/getAugmentedNamespace(esmBrowser);
 
+var mytube$1 = {exports: {}};
+
+var hasRequiredMytube;
+function requireMytube() {
+  if (hasRequiredMytube) return mytube$1.exports;
+  hasRequiredMytube = 1;
+  // MyTube helper inside the TV's background service (runs on the TV only).
+  //  - Keeps an automatic backup copy of the blocklist in the TV's storage.
+  //  - Serves a small page on your home network (http://<TV address>:8085/mytube)
+  //    where a phone or computer can download the list, or send one back.
+  //    A list that is sent back only waits; it is loaded only after you confirm
+  //    on the TV, in MyTube's settings.
+  //  - Tells phone casting to open MyTube instead of the original TizenTube.
+  // Nothing here talks to the internet.
+
+  var fs = require$$1$2;
+  var os = require$$2$2;
+  var BACKUP_FILE = '/home/owner/share/mytube-backup.json';
+  var TIZENBREW_CONFIG = '/home/owner/share/tizenbrewConfig.json';
+  var MY_MODULE = 'thebroadgroup/tv-tools';
+  var MAX_UPLOAD = 512 * 1024;
+  var saved = null; // { data, savedAt }
+  var pending = null; // { data, receivedAt }
+
+  try {
+    saved = JSON.parse(fs.readFileSync(BACKUP_FILE, 'utf8'));
+  } catch (e) {/* no backup yet */}
+  function isLocal(req) {
+    var a = req.socket && req.socket.remoteAddress || '';
+    return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+  }
+  function looksLikeMyTube(data) {
+    return data && _typeof(data) === 'object' && Array.isArray(data.blocked) && (data.labeled === undefined || Array.isArray(data.labeled));
+  }
+  function writeBackup() {
+    var tmp = BACKUP_FILE + '.tmp';
+    fs.writeFile(tmp, JSON.stringify(saved), function (err) {
+      if (err) return console.error('MyTube: backup write failed', err);
+      fs.rename(tmp, BACKUP_FILE, function (err2) {
+        if (err2) console.error('MyTube: backup rename failed', err2);
+      });
+    });
+  }
+  function tvUrls(port) {
+    var urls = [];
+    var ifaces = os.networkInterfaces();
+    Object.keys(ifaces).forEach(function (name) {
+      (ifaces[name] || []).forEach(function (i) {
+        if ((i.family === 'IPv4' || i.family === 4) && !i.internal) urls.push("http://".concat(i.address, ":").concat(port, "/mytube"));
+      });
+    });
+    return urls;
+  }
+  function readBody(req, cb) {
+    var size = 0;
+    var chunks = [];
+    req.on('data', function (c) {
+      size += c.length;
+      if (size <= MAX_UPLOAD) chunks.push(c); // past the limit: read but throw away
+    });
+    req.on('end', function () {
+      if (size > MAX_UPLOAD) return cb(new Error('too large'));
+      try {
+        cb(null, JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      } catch (e) {
+        cb(e);
+      }
+    });
+  }
+
+  // Which TizenBrew module is MyTube (including its exact version), for casting.
+  function findMyModule() {
+    try {
+      var config = JSON.parse(fs.readFileSync(TIZENBREW_CONFIG, 'utf8'));
+      var full = (config.modules || []).find(function (m) {
+        return m.indexOf('gh/' + MY_MODULE) === 0;
+      });
+      if (full) {
+        return {
+          moduleType: 'gh',
+          moduleName: full.substring(3)
+        };
+      }
+    } catch (e) {/* fall back below */}
+    return {
+      moduleType: 'npm',
+      moduleName: '@foxreis/tizentube'
+    };
+  }
+  var PAGE = "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>MyTube backup</title>\n<style>\nbody{font-family:system-ui,sans-serif;background:#111318;color:#e8eaf0;max-width:560px;margin:0 auto;padding:24px}\nh1{font-size:22px}h1 span{color:#5b8cff}\n.card{background:#1b1f27;border-radius:14px;padding:18px;margin:16px 0}\na.btn,button{display:inline-block;background:#5b8cff;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:16px;text-decoration:none;cursor:pointer}\np{color:#aab1c2;line-height:1.5}#msg{font-weight:600}\n</style></head><body>\n<h1>My<span>Tube</span> backup</h1>\n<div class=\"card\"><h2>Save my list</h2><p id=\"count\">Loading...</p>\n<a class=\"btn\" href=\"/mytube/backup.json\" download=\"mytube-backup.json\">Download backup</a></div>\n<div class=\"card\"><h2>Send a list to the TV</h2>\n<p>Choose a MyTube backup file. It will wait on the TV until you confirm it there:\nSettings, then MyTube, then Backup and restore, then Load a backup.</p>\n<input type=\"file\" id=\"file\" accept=\".json,application/json\"><p id=\"msg\"></p></div>\n<script>\nfetch('/mytube/summary').then(r=>r.json()).then(s=>{document.getElementById('count').textContent=\n s.blocked+' blocked channels'+(s.savedAt?', last saved '+new Date(s.savedAt).toLocaleString():'')+'.';});\ndocument.getElementById('file').onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();\nrd.onload=function(){var m=document.getElementById('msg');var d;try{d=JSON.parse(rd.result)}catch(x){m.textContent='That file is not a MyTube backup.';return}\nfetch('/mytube/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(r=>r.json())\n.then(j=>{m.textContent=j.ok?'Sent ('+j.blocked+' channels). Now confirm it on the TV.':(j.error||'Something went wrong.')})\n.catch(()=>{m.textContent='Could not reach the TV.'})};rd.readAsText(f)};\n</script></body></html>";
+  mytube$1.exports = function setupMyTube(app, port) {
+    // Allow the YouTube page on the TV to call this local service.
+    // (Registered before TizenTube's CORS handler, so it sets its own headers.)
+    app.use('/mytube', function (req, res, next) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      res.setHeader('Access-Control-Allow-Private-Network', 'true');
+      if (req.method === 'OPTIONS') return res.status(204).end();
+      next();
+    });
+
+    // ----- For the YouTube page on this TV only -----
+    app.get('/mytube/info', function (req, res) {
+      if (!isLocal(req)) return res.status(403).json({
+        error: 'TV only'
+      });
+      res.json({
+        ok: true,
+        urls: tvUrls(port)
+      });
+    });
+    app.get('/mytube/state', function (req, res) {
+      if (!isLocal(req)) return res.status(403).json({
+        error: 'TV only'
+      });
+      res.json(saved || {});
+    });
+    app.post('/mytube/state', function (req, res) {
+      if (!isLocal(req)) return res.status(403).json({
+        error: 'TV only'
+      });
+      readBody(req, function (err, data) {
+        if (err || !looksLikeMyTube(data)) return res.status(400).json({
+          error: 'bad data'
+        });
+        saved = {
+          data: data,
+          savedAt: Date.now()
+        };
+        writeBackup();
+        res.json({
+          ok: true
+        });
+      });
+    });
+    app.get('/mytube/pending', function (req, res) {
+      if (!isLocal(req)) return res.status(403).json({
+        error: 'TV only'
+      });
+      res.json(pending || {});
+    });
+    app.post('/mytube/pending/clear', function (req, res) {
+      if (!isLocal(req)) return res.status(403).json({
+        error: 'TV only'
+      });
+      pending = null;
+      res.json({
+        ok: true
+      });
+    });
+
+    // ----- For a phone or computer on the home network -----
+    app.get('/mytube', function (req, res) {
+      res.type('html').send(PAGE);
+    });
+    app.get('/mytube/summary', function (req, res) {
+      res.json({
+        blocked: saved && saved.data ? saved.data.blocked.length : 0,
+        savedAt: saved ? saved.savedAt : null
+      });
+    });
+    app.get('/mytube/backup.json', function (req, res) {
+      res.setHeader('Content-Disposition', 'attachment; filename="mytube-backup.json"');
+      res.json(Object.assign({
+        app: 'MyTube',
+        exportedAt: new Date().toISOString()
+      }, saved ? saved.data : {
+        blocked: [],
+        labeled: []
+      }));
+    });
+    app.post('/mytube/upload', function (req, res) {
+      readBody(req, function (err, data) {
+        if (err) return res.status(400).json({
+          error: 'That file is too big or not valid.'
+        });
+        if (!looksLikeMyTube(data)) return res.status(400).json({
+          error: 'That file is not a MyTube backup.'
+        });
+        pending = {
+          data: data,
+          receivedAt: Date.now()
+        };
+        res.json({
+          ok: true,
+          blocked: data.blocked.length
+        });
+      });
+    });
+  };
+  mytube$1.exports.findMyModule = findMyModule;
+  return mytube$1.exports;
+}
+
 var dial = peerDial;
 var express = express$1;
 var cors = libExports;
 var uuid = require$$3;
 var app = express();
+var mytube = requireMytube(); // MyTube: backup helper and casting fix (mytube.js)
+mytube(app, commonjsGlobal.isTizenTube ? 8095 : 8085); // registered before CORS below, on purpose
+
 var corsOptions = {
   origin: '*',
   methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
@@ -50398,11 +50596,10 @@ var apps = {
     additionalData: {},
     launch: function launch(launchData) {
       var tbPackageId = tizen.application.getAppInfo().packageId;
-      tizen.application.launchAppControl(new tizen.ApplicationControl("http://tizen.org/appcontrol/operation/view", null, null, null, [new tizen.ApplicationControlData("module", [JSON.stringify({
-        moduleName: '@foxreis/tizentube',
-        moduleType: 'npm',
+      tizen.application.launchAppControl(new tizen.ApplicationControl("http://tizen.org/appcontrol/operation/view", null, null, null, [new tizen.ApplicationControlData("module", [JSON.stringify(Object.assign(mytube.findMyModule(), {
         args: launchData
-      })])]), "".concat(tbPackageId, ".").concat(commonjsGlobal.isTizenTube ? 'TizenTubeStandalone' : 'TizenBrewStandalone'));
+      }) // MyTube: cast opens MyTube
+      )])]), "".concat(tbPackageId, ".").concat(commonjsGlobal.isTizenTube ? 'TizenTubeStandalone' : 'TizenBrewStandalone'));
     }
   }
 };
