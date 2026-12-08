@@ -1,7 +1,7 @@
 {
   "name": "tv-tools",
   "appName": "MyTube",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "packageType": "mods",
   "websiteURL": "https://youtube.com/tv?additionalDataUrl=http%3A%2F%2Flocalhost%3A8085%2Fdial%2Fapps%2FYouTube",
   "main": "dist/userScript.js",
