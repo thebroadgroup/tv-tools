@@ -50378,6 +50378,19 @@ var require$$3 = /*@__PURE__*/getAugmentedNamespace(esmBrowser);
 
 var mytube$1 = {exports: {}};
 
+var phonePage;
+var hasRequiredPhonePage;
+function requirePhonePage() {
+  if (hasRequiredPhonePage) return phonePage;
+  hasRequiredPhonePage = 1;
+  // The MyTube page your phone opens (http://<TV address>:8085/mytube).
+  // Plain HTML and JavaScript, no outside files, so it works without internet.
+  // (No backticks or template placeholders inside: this whole page is one string.)
+
+  phonePage = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<meta name=\"theme-color\" content=\"#0f1115\">\n<title>MyTube</title>\n<style>\n:root{--bg:#0f1115;--card:#181b22;--line:#262a33;--text:#eceef3;--dim:#9aa1b1;--accent:#5b8cff;--red:#ff5c5c;--yellow:#f5c04a;--green:#45c46b}\n*{box-sizing:border-box}\nbody{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}\nmain{max-width:560px;margin:0 auto;padding:20px 16px 60px}\nheader{display:flex;align-items:center;justify-content:space-between;margin:4px 0 18px}\nh1{font-size:24px;margin:0;letter-spacing:-.3px}h1 span{color:var(--accent)}\n.status{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:6px}\n.dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}.dot.on{background:var(--green)}.dot.off{background:var(--red)}\nh2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:26px 4px 8px;font-weight:600}\n.card{background:var(--card);border-radius:16px;overflow:hidden}\n.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-top:1px solid var(--line);min-height:56px}\n.row:first-child{border-top:0}\n.row .t{font-size:16px}.row .s{font-size:13px;color:var(--dim);margin-top:2px;line-height:1.35}\n.sw{position:relative;width:50px;height:30px;flex:none}\n.sw input{opacity:0;width:0;height:0}\n.sw span{position:absolute;inset:0;background:#3a3f4b;border-radius:30px;transition:.2s}\n.sw span:before{content:\"\";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}\n.sw input:checked+span{background:var(--accent)}.sw input:checked+span:before{transform:translateX(20px)}\nselect,input[type=text],input[type=tel]{background:#222631;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;max-width:100%}\n.seg{display:flex;background:#222631;border-radius:10px;padding:3px;flex:none}\n.seg button{background:none;border:0;color:var(--dim);padding:8px 12px;border-radius:8px;font-size:14px}\n.seg button.on{background:var(--accent);color:#fff}\nbutton.btn{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:600}\nbutton.ghost{background:#222631;color:var(--text);border:0;border-radius:10px;padding:8px 12px;font-size:14px}\nbutton.danger{color:var(--red)}\n.add{display:flex;gap:8px;padding:14px 16px}.add input{flex:1;min-width:0}\n.ch .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62vw}\n.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)}\n.stat{background:var(--card);padding:14px 10px;text-align:center}.stat b{display:block;font-size:22px}.stat small{color:var(--dim);font-size:12px}\n.log{padding:6px 16px 12px;font-size:13px;color:var(--dim);line-height:1.5}.log div{padding:4px 0;border-top:1px solid var(--line)}.log div:first-child{border:0}\n.note{font-size:13px;color:var(--dim);padding:0 4px;line-height:1.45}\n.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b3040;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}\n.toast.show{opacity:1}\n.pair{text-align:center;padding:30px 20px}.pair p{color:var(--dim);line-height:1.5}\n.code{font-size:32px;letter-spacing:10px;text-align:center;width:220px;margin:14px auto;display:block}\n.hidden{display:none}\n.empty{padding:16px;color:var(--dim);font-size:14px}\n</style></head><body><main>\n<header><h1>My<span>Tube</span></h1><div class=\"status\"><i class=\"dot\" id=\"dot\"></i><span id=\"tvstate\">...</span></div></header>\n\n<section id=\"pairView\" class=\"hidden\"><div class=\"card pair\">\n<h2 style=\"margin-top:0\">Connect this phone</h2>\n<p>To change MyTube from this phone, connect it once. Make sure MyTube is open on the TV.</p>\n<button class=\"btn\" id=\"startPair\">Connect</button>\n<div id=\"codeStep\" class=\"hidden\"><p>Type the code shown on the TV:</p>\n<input type=\"tel\" id=\"code\" class=\"code\" maxlength=\"6\" inputmode=\"numeric\" autocomplete=\"one-time-code\">\n<button class=\"btn\" id=\"finishPair\">Done</button></div>\n<p id=\"pairMsg\"></p></div></section>\n\n<section id=\"mainView\" class=\"hidden\">\n<h2>This session</h2>\n<div class=\"card stats\" id=\"stats\"></div>\n\n<h2>AI filter</h2>\n<div class=\"card\" id=\"filter\"></div>\n\n<h2>Which checks to use</h2>\n<div class=\"card\" id=\"checks\"></div>\n\n<h2>Watching</h2>\n<div class=\"card\" id=\"watching\"></div>\n\n<h2>Blocked channels <span id=\"bcount\"></span></h2>\n<div class=\"card\"><div class=\"add\"><input type=\"text\" id=\"blockInput\" placeholder=\"Paste a YouTube link, @handle or name\"><button class=\"btn\" id=\"blockBtn\">Block</button></div>\n<div id=\"blocked\"></div></div>\n<p class=\"note\">Tip: in the YouTube app on this phone, tap Share on a video or channel, then Copy link, and paste it here.</p>\n\n<h2>What MyTube did recently</h2>\n<div class=\"card log\" id=\"log\"></div>\n\n<h2>Backup</h2>\n<div class=\"card\"><div class=\"row\"><div><div class=\"t\">Save my list</div><div class=\"s\">Download a copy of your blocked channels</div></div><a href=\"/mytube/backup.json\" download=\"mytube-backup.json\"><button class=\"ghost\">Download</button></a></div>\n<div class=\"row\"><div><div class=\"t\">Send a list to the TV</div><div class=\"s\">It waits until you confirm it on the TV (MyTube settings, Phone control and backup)</div></div><label class=\"ghost\" style=\"padding:8px 12px;background:#222631;border-radius:10px;font-size:14px\">Choose<input type=\"file\" id=\"file\" accept=\".json,application/json\" class=\"hidden\"></label></div></div>\n\n<h2>This phone</h2>\n<div class=\"card\"><div class=\"row\"><div><div class=\"t\">Disconnect this phone</div><div class=\"s\">You'll need a new code from the TV to connect again</div></div><button class=\"ghost danger\" id=\"unpair\">Disconnect</button></div></div>\n</section>\n<div class=\"toast\" id=\"toast\"></div>\n</main>\n<script>\n(function(){\nvar KEY='mytubeKey', key=localStorage.getItem(KEY), state=null, busy={}, lastSig='';\nfunction $(id){return document.getElementById(id)}\nfunction el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}\nfunction toast(t){var x=$('toast');x.textContent=t;x.classList.add('show');clearTimeout(x._t);x._t=setTimeout(function(){x.classList.remove('show')},2600)}\nfunction api(path,body){\n  return fetch('/mytube/api/'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-MyTube-Key':key||''},body:body?JSON.stringify(body):undefined,cache:'no-store'})\n  .then(function(r){if(r.status===401){key=null;localStorage.removeItem(KEY);show();throw new Error('not paired')}return r.json()})}\nfunction show(){$('pairView').classList.toggle('hidden',!!key);$('mainView').classList.toggle('hidden',!key);if(!key){$('dot').className='dot';$('tvstate').textContent='Not connected yet'}lastSig=''}\n\n$('startPair').onclick=function(){api('pair/start',{}).then(function(j){if(j.ok){$('codeStep').classList.remove('hidden');$('pairMsg').textContent='';$('code').focus()}else $('pairMsg').textContent=j.error||'Try again.'}).catch(function(){$('pairMsg').textContent='Could not reach the TV.'})};\n$('finishPair').onclick=function(){api('pair/finish',{code:$('code').value.trim()}).then(function(j){if(j.ok){key=j.key;localStorage.setItem(KEY,key);show();refresh()}else $('pairMsg').textContent=j.error||'Wrong code.'}).catch(function(){$('pairMsg').textContent='Could not reach the TV.'})};\n$('unpair').onclick=function(){if(!confirm('Disconnect this phone from MyTube?'))return;api('unpair',{}).catch(function(){}).then(function(){key=null;localStorage.removeItem(KEY);show()})};\n\nfunction change(c,msg){api('change',c).then(function(j){if(j.ok){if(msg)toast(msg)}else toast(j.error||'Not sent')}).catch(function(){toast('Could not reach the TV')})}\nfunction setSetting(k,v){busy[k]=Date.now();state.settings[k]=v;change({type:'setting',key:k,value:v},'Sent to the TV');render()}\n\nfunction swRow(k,title,sub){var r=el('div','row'),d=el('div');d.appendChild(el('div','t',title));if(sub)d.appendChild(el('div','s',sub));\n  var l=el('label','sw'),i=el('input');i.type='checkbox';i.checked=!!state.settings[k];i.onchange=function(){setSetting(k,i.checked)};l.appendChild(i);l.appendChild(el('span'));r.appendChild(d);r.appendChild(l);return r}\nfunction segRow(k,title,sub,opts){var r=el('div','row'),d=el('div');d.appendChild(el('div','t',title));if(sub)d.appendChild(el('div','s',sub));var s=el('div','seg');\n  opts.forEach(function(o){var b=el('button',state.settings[k]===o[0]?'on':'',o[1]);b.onclick=function(){setSetting(k,o[0])};s.appendChild(b)});r.appendChild(d);r.appendChild(s);return r}\nfunction selRow(k,title,sub,opts){var r=el('div','row'),d=el('div');d.appendChild(el('div','t',title));if(sub)d.appendChild(el('div','s',sub));var s=el('select');\n  opts.forEach(function(o){var op=el('option',null,o[1]);op.value=o[0];if(state.settings[k]===o[0])op.selected=true;s.appendChild(op)});s.onchange=function(){setSetting(k,s.value)};r.appendChild(d);r.appendChild(s);return r}\nfunction fill(id,rows){var c=$(id);c.textContent='';rows.forEach(function(r){c.appendChild(r)})}\n\nfunction render(){\n  if(!state||!state.snapshot){$('stats').textContent='';$('stats').appendChild(el('div','empty','Waiting for the TV. Open MyTube on the TV.'));return}\n  var s=state.snapshot;state.settings=state.settings||s.settings;\n  var st=s.stats||{};$('stats').textContent='';\n  [['Videos checked',st.items||0],['Red',st.red||0],['Yellow',st.yellow||0],['Hidden',st.hidden||0],['Lookups',st.lookups||0],['ms per page',st.avgMs||0]].forEach(function(x){var d=el('div','stat');d.appendChild(el('b',null,String(x[1])));d.appendChild(el('small',null,x[0]));$('stats').appendChild(d)});\n  fill('filter',[swRow('mytubeEnabled','AI filter on','Turn all AI checks on or off'),\n    segRow('mytubeMode','Likely AI (red)','What happens to red videos',[['flag','Mark'],['hide','Hide']]),\n    segRow('mytubeYellow','Unsure (yellow)','A few warning signs',[['mark','Mark'],['same','Like red'],['off','Ignore']]),\n    swRow('mytubeShowReason','Show the reason','A short \"MyTube: why\" line under marked videos')]);\n  fill('checks',[swRow('mytubeUseLabel','YouTube \"Made with AI\" label'),swRow('mytubeCheckTitles','Title words','\"AI film\", \"concept trailer\"...'),\n    swRow('mytubeCheckChannels','Channel checks','New channels posting a lot'),swRow('mytubeCheckDescription','Video description','AI tools named (Sora, Veo...)'),\n    swRow('mytubeCheckComments','Comments','Top comments that mention AI'),swRow('mytubeCheckLive','Live stream checks')]);\n  fill('watching',[swRow('mytubeCalmTitles','Calmer titles','SHOUTING TITLES!!! written normally, no emoji'),\n    swRow('mytubeSubtitles','Automatic subtitles','For videos in other languages'),\n    selRow('mytubeSubtitleLang','Subtitle language',null,(s.languages||[]).map(function(l){return [l[0],l[1]]})),\n    selRow('preferredVideoQuality','Video quality','Best available up to this',(s.qualities||[]).map(function(q){return [q,q==='auto'?'Auto (YouTube decides)':q==='2160p'?'2160p (4K)':q]}))]);\n  var b=$('blocked');b.textContent='';$('bcount').textContent='('+(s.blocked||[]).length+')';\n  if(!(s.blocked||[]).length)b.appendChild(el('div','empty','No channels blocked yet.'));\n  (s.blocked||[]).slice().sort(function(x,y){return y.added-x.added}).forEach(function(e){var r=el('div','row ch'),d=el('div');d.appendChild(el('div','t',e.name));\n    d.appendChild(el('div','s','Blocked '+new Date(e.added).toLocaleDateString()));var btn=el('button','ghost','Unblock');\n    btn.onclick=function(){change({type:'unblock',name:e.name,id:e.id},'Unblocking '+e.name)};r.appendChild(d);r.appendChild(btn);b.appendChild(r)});\n  var lg=$('log');lg.textContent='';var a=s.activity||[];if(!a.length)lg.appendChild(el('div',null,'Nothing yet.'));\n  a.forEach(function(x){lg.appendChild(el('div',null,new Date(x.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'  '+x.text))});\n}\n$('blockBtn').onclick=function(){var v=$('blockInput').value.trim();if(!v)return;change({type:'block',text:v},'Sent. The TV is looking it up...');$('blockInput').value=''};\n\nfunction refresh(){if(!key||document.hidden)return;api('state').then(function(j){\n  var dot=$('dot');var ok=j.tvSeenAgo!=null&&j.tvSeenAgo<20000;dot.className='dot '+(ok?'on':'off');$('tvstate').textContent=ok?'TV connected':'TV not answering';\n  var mine=state&&state.settings;state=j;\n  if(j.snapshot){state.settings={};for(var k in j.snapshot.settings){state.settings[k]=(busy[k]&&Date.now()-busy[k]<6000&&mine)?mine[k]:j.snapshot.settings[k]}}\n  var sig=JSON.stringify([state.settings,j.snapshot&&j.snapshot.stats,j.snapshot&&j.snapshot.blocked,j.snapshot&&j.snapshot.activity]);\n  if(sig!==lastSig){lastSig=sig;render()}}).catch(function(){$('dot').className='dot off';$('tvstate').textContent='Not connected'})}\nsetInterval(refresh,2500);document.addEventListener('visibilitychange',refresh);\n\n$('file').onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();\nrd.onload=function(){var d;try{d=JSON.parse(rd.result)}catch(x){toast('That file is not a MyTube backup.');return}\nfetch('/mytube/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json()})\n.then(function(j){toast(j.ok?'Sent ('+j.blocked+' channels). Now confirm it on the TV.':(j.error||'Something went wrong.'))})\n.catch(function(){toast('Could not reach the TV.')})};rd.readAsText(f)};\nshow();refresh();\n})();\n</script></body></html>";
+  return phonePage;
+}
+
 var hasRequiredMytube;
 function requireMytube() {
   if (hasRequiredMytube) return mytube$1.exports;
@@ -50389,10 +50402,15 @@ function requireMytube() {
   //    A list that is sent back only waits; it is loaded only after you confirm
   //    on the TV, in MyTube's settings.
   //  - Tells phone casting to open MyTube instead of the original TizenTube.
+  //  - Phone control panel: a phone connected with a code shown on the TV can
+  //    change MyTube's settings and blocked list. The phone's requests only wait
+  //    here; MyTube on the TV picks them up, checks them and applies them.
   // Nothing here talks to the internet.
 
   var fs = require$$1$2;
   var os = require$$2$2;
+  var crypto = require$$0$3;
+  var PHONE_PAGE = requirePhonePage();
   var BACKUP_FILE = '/home/owner/share/mytube-backup.json';
   var TIZENBREW_CONFIG = '/home/owner/share/tizenbrewConfig.json';
   var MY_MODULE = 'thebroadgroup/tv-tools';
@@ -50403,6 +50421,80 @@ function requireMytube() {
   try {
     saved = JSON.parse(fs.readFileSync(BACKUP_FILE, 'utf8'));
   } catch (e) {/* no backup yet */}
+
+  // ----- Phone control: pairing and requests -----
+
+  var PHONES_FILE = '/home/owner/share/mytube-phones.json';
+  var MAX_PHONES = 5;
+  var CODE_LIFE_MS = 3 * 60 * 1000;
+  var CODE_TRIES = 5;
+  var MAX_QUEUE = 50;
+  var phones = []; // [{ hash, added }]: only a scrambled copy of each phone's key is kept
+  try {
+    var p = JSON.parse(fs.readFileSync(PHONES_FILE, 'utf8'));
+    if (Array.isArray(p)) phones = p.filter(function (x) {
+      return x && typeof x.hash === 'string';
+    }).slice(-MAX_PHONES);
+  } catch (e) {/* no phones yet */}
+  var pairing = null; // { code, expires, tries }
+  var lastPairStart = 0;
+  var badCodes = 0; // codes that ran out after wrong guesses
+  var lockedUntil = 0; // pairing paused after repeated wrong guesses
+  var changes = []; // waiting requests from phones
+  var snapshot = null; // what the TV last told us (settings, list, counts)
+  var tvSeen = 0; // when MyTube on the TV last asked for requests
+  var phoneSeen = 0; // when a phone last looked
+
+  function sha(s) {
+    return crypto.createHash('sha256').update(String(s)).digest('hex');
+  }
+  function savePhones() {
+    fs.writeFile(PHONES_FILE, JSON.stringify(phones), function (err) {
+      if (err) console.error('MyTube: phones not saved', err);
+    });
+  }
+  function phoneKey(req) {
+    var k = req.headers['x-mytube-key'];
+    if (typeof k !== 'string' || !/^[a-f0-9]{48}$/.test(k)) return null;
+    var h = sha(k);
+    return phones.some(function (p) {
+      return p.hash === h;
+    }) ? h : null;
+  }
+  function newCode() {
+    return String(crypto.randomBytes(4).readUInt32BE(0) % 1000000).padStart(6, '0');
+  }
+  function sameCode(a, b) {
+    var x = Buffer.from(String(a));
+    var y = Buffer.from(String(b));
+    return x.length === y.length && crypto.timingSafeEqual(x, y);
+  }
+  var CHANGE_TYPES = {
+    setting: 1,
+    block: 1,
+    unblock: 1,
+    clearLookups: 1
+  };
+  function cleanChange(c) {
+    if (!c || _typeof(c) !== 'object' || !CHANGE_TYPES[c.type]) return null;
+    var out = {
+      type: c.type
+    };
+    if (c.type === 'setting') {
+      if (typeof c.key !== 'string' || c.key.length > 60) return null;
+      if (['boolean', 'string'].indexOf(_typeof(c.value)) === -1 || String(c.value).length > 30) return null;
+      out.key = c.key;
+      out.value = c.value;
+    } else if (c.type === 'block') {
+      if (typeof c.text !== 'string' || !c.text.trim() || c.text.length > 300) return null;
+      out.text = c.text;
+    } else if (c.type === 'unblock') {
+      if (typeof c.name !== 'string' || c.name.length > 200) return null;
+      out.name = c.name;
+      if (typeof c.id === 'string' && /^UC[\w-]{22}$/.test(c.id)) out.id = c.id;
+    }
+    return out;
+  }
   function isLocal(req) {
     var a = req.socket && req.socket.remoteAddress || '';
     return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
@@ -50465,11 +50557,15 @@ function requireMytube() {
       moduleName: '@foxreis/tizentube'
     };
   }
-  var PAGE = "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>MyTube backup</title>\n<style>\nbody{font-family:system-ui,sans-serif;background:#111318;color:#e8eaf0;max-width:560px;margin:0 auto;padding:24px}\nh1{font-size:22px}h1 span{color:#5b8cff}\n.card{background:#1b1f27;border-radius:14px;padding:18px;margin:16px 0}\na.btn,button{display:inline-block;background:#5b8cff;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:16px;text-decoration:none;cursor:pointer}\np{color:#aab1c2;line-height:1.5}#msg{font-weight:600}\n</style></head><body>\n<h1>My<span>Tube</span> backup</h1>\n<div class=\"card\"><h2>Save my list</h2><p id=\"count\">Loading...</p>\n<a class=\"btn\" href=\"/mytube/backup.json\" download=\"mytube-backup.json\">Download backup</a></div>\n<div class=\"card\"><h2>Send a list to the TV</h2>\n<p>Choose a MyTube backup file. It will wait on the TV until you confirm it there:\nSettings, then MyTube, then Backup and restore, then Load a backup.</p>\n<input type=\"file\" id=\"file\" accept=\".json,application/json\"><p id=\"msg\"></p></div>\n<script>\nfetch('/mytube/summary').then(r=>r.json()).then(s=>{document.getElementById('count').textContent=\n s.blocked+' blocked channels'+(s.savedAt?', last saved '+new Date(s.savedAt).toLocaleString():'')+'.';});\ndocument.getElementById('file').onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();\nrd.onload=function(){var m=document.getElementById('msg');var d;try{d=JSON.parse(rd.result)}catch(x){m.textContent='That file is not a MyTube backup.';return}\nfetch('/mytube/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(r=>r.json())\n.then(j=>{m.textContent=j.ok?'Sent ('+j.blocked+' channels). Now confirm it on the TV.':(j.error||'Something went wrong.')})\n.catch(()=>{m.textContent='Could not reach the TV.'})};rd.readAsText(f)};\n</script></body></html>";
   mytube$1.exports = function setupMyTube(app, port) {
     // Allow the YouTube page on the TV to call this local service.
     // (Registered before TizenTube's CORS handler, so it sets its own headers.)
     app.use('/mytube', function (req, res, next) {
+      // The phone panel talks only to its own address: no access from other websites.
+      if (req.path.indexOf('/api/') === 0) {
+        if (req.method === 'OPTIONS') return res.status(403).end();
+        return next();
+      }
       res.setHeader('Access-Control-Allow-Origin', '*');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -50528,9 +50624,154 @@ function requireMytube() {
       });
     });
 
+    // MyTube on the TV picks up phone requests and learns about pairing codes here.
+    app.get('/mytube/tv/inbox', function (req, res) {
+      if (!isLocal(req)) return res.status(403).json({
+        error: 'TV only'
+      });
+      tvSeen = Date.now();
+      if (pairing && pairing.expires < Date.now()) pairing = null;
+      var out = changes;
+      changes = [];
+      res.json({
+        changes: out,
+        pairCode: pairing ? pairing.code : null,
+        phoneActive: Date.now() - phoneSeen < 20000
+      });
+    });
+    app.post('/mytube/tv/snapshot', function (req, res) {
+      if (!isLocal(req)) return res.status(403).json({
+        error: 'TV only'
+      });
+      readBody(req, function (err, data) {
+        if (err || !data || _typeof(data) !== 'object') return res.status(400).json({
+          error: 'bad data'
+        });
+        snapshot = data;
+        res.json({
+          ok: true
+        });
+      });
+    });
+    app.post('/mytube/tv/forget-phones', function (req, res) {
+      if (!isLocal(req)) return res.status(403).json({
+        error: 'TV only'
+      });
+      phones = [];
+      pairing = null;
+      savePhones();
+      res.json({
+        ok: true
+      });
+    });
+
+    // ----- Phone control panel (needs a phone connected with the TV's code) -----
+    app.post('/mytube/api/pair/start', function (req, res) {
+      var now = Date.now();
+      if (now - tvSeen > 20000) return res.json({
+        ok: false,
+        error: 'Open MyTube on the TV first, then try again.'
+      });
+      if (pairing && pairing.expires > now) return res.json({
+        ok: true
+      }); // a code is already on the TV
+      if (now < lockedUntil) return res.json({
+        ok: false,
+        error: 'Too many wrong codes. Connecting is paused for 10 minutes.'
+      });
+      if (now - lastPairStart < 10000) return res.json({
+        ok: false,
+        error: 'Wait a few seconds and try again.'
+      });
+      lastPairStart = now;
+      pairing = {
+        code: newCode(),
+        expires: now + CODE_LIFE_MS,
+        tries: 0
+      };
+      res.json({
+        ok: true
+      });
+    });
+    app.post('/mytube/api/pair/finish', function (req, res) {
+      readBody(req, function (err, data) {
+        if (!pairing || pairing.expires < Date.now()) return res.json({
+          ok: false,
+          error: 'The code ran out. Tap Connect again.'
+        });
+        if (err || !data || !sameCode(data.code, pairing.code)) {
+          pairing.tries++;
+          if (pairing.tries >= CODE_TRIES) {
+            pairing = null;
+            if (++badCodes >= 3) {
+              badCodes = 0;
+              lockedUntil = Date.now() + 10 * 60 * 1000;
+            }
+          }
+          return res.json({
+            ok: false,
+            error: pairing ? 'Wrong code. Try again.' : 'Too many wrong codes. Tap Connect again.'
+          });
+        }
+        pairing = null;
+        badCodes = 0;
+        var key = crypto.randomBytes(24).toString('hex');
+        phones.push({
+          hash: sha(key),
+          added: Date.now()
+        });
+        phones = phones.slice(-MAX_PHONES);
+        savePhones();
+        res.json({
+          ok: true,
+          key: key
+        });
+      });
+    });
+    app.use('/mytube/api', function (req, res, next) {
+      if (!phoneKey(req)) return res.status(401).json({
+        error: 'Connect this phone first.'
+      });
+      phoneSeen = Date.now();
+      next();
+    });
+    app.get('/mytube/api/state', function (req, res) {
+      res.json({
+        tvSeenAgo: tvSeen ? Date.now() - tvSeen : null,
+        snapshot: snapshot,
+        waiting: changes.length
+      });
+    });
+    app.post('/mytube/api/change', function (req, res) {
+      readBody(req, function (err, data) {
+        var c = err ? null : cleanChange(data);
+        if (!c) return res.status(400).json({
+          error: "That request wasn't understood."
+        });
+        if (changes.length >= MAX_QUEUE) return res.json({
+          ok: false,
+          error: 'The TV is busy. Try again in a moment.'
+        });
+        changes.push(c);
+        res.json({
+          ok: true
+        });
+      });
+    });
+    app.post('/mytube/api/unpair', function (req, res) {
+      var h = phoneKey(req);
+      phones = phones.filter(function (p) {
+        return p.hash !== h;
+      });
+      savePhones();
+      res.json({
+        ok: true
+      });
+    });
+
     // ----- For a phone or computer on the home network -----
     app.get('/mytube', function (req, res) {
-      res.type('html').send(PAGE);
+      res.type('html').send(PHONE_PAGE);
     });
     app.get('/mytube/summary', function (req, res) {
       res.json({
